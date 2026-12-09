@@ -85,12 +85,21 @@ class AppContext:
         return self.settings.get("printer_name", "").strip()
 
     def print_target(self) -> str | None:
-        """Saved printer when it exists, else the first Windows printer."""
+        """Saved printer when it exists, else the Windows default printer."""
         saved = self.printer_name()
         printers = self.printer.printers()
         if saved and (not printers or saved in printers):
             return saved
+        default = self.printer.default_printer()
+        if default:
+            return default
         return printers[0] if printers else None
+
+    def staff_id(self) -> int | None:
+        """Id del empleado que entró. El usuario maestro no está en la tabla."""
+        if self.staff is None or int(self.staff.id) <= 0:
+            return None
+        return int(self.staff.id)
 
     def remember(self) -> RememberedLogin:
         return RememberedLogin(self.paths.data / "sesion.json")

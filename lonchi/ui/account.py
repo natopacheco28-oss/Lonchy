@@ -142,7 +142,7 @@ class AccountPanel(QFrame):
             customer_name=self.customer_name,
             address=self.address,
             phone=self.phone,
-            staff_id=self.ctx.staff.id if self.ctx.staff else None,
+            staff_id=self.ctx.staff_id(),
         )
         return self.order_id
 

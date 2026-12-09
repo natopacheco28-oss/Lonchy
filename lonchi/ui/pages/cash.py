@@ -204,7 +204,7 @@ class CashPage(QWidget):
         if not ok:
             return
         try:
-            self.ctx.cash.open_session(int(round(amount * 100)), self.ctx.staff.id if self.ctx.staff else None)
+            self.ctx.cash.open_session(int(round(amount * 100)), self.ctx.staff_id())
         except LonchiError as exc:
             show_error(self, exc.message)
             return

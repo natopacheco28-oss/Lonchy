@@ -109,10 +109,17 @@ class SettingsPage(QWidget):
         layout.setSpacing(8)
         form = QFormLayout()
         self.printer_input = QComboBox()
+        self.printer_input.setMinimumWidth(280)
         self.width_input = QComboBox()
         self.width_input.addItem("58 mm (ticket angosto)", 58)
         self.width_input.addItem("80 mm (ticket normal)", 80)
-        form.addRow("Impresora", self.printer_input)
+        printer_row = QHBoxLayout()
+        printer_row.setSpacing(6)
+        printer_row.addWidget(self.printer_input, 1)
+        refresh = make_button("↻ Buscar impresoras")
+        connect(refresh, self, self._refresh_printers)
+        printer_row.addWidget(refresh)
+        form.addRow("Impresora", printer_row)
         form.addRow("Ancho del papel", self.width_input)
         layout.addLayout(form)
         test = make_button("🖨 Imprimir prueba", height=40)
@@ -131,15 +138,35 @@ class SettingsPage(QWidget):
 
     def _load_printers(self) -> None:
         current = self.ctx.printer_name()
+        self.printer_input.blockSignals(True)
         self.printer_input.clear()
-        self.printer_input.addItem("La primera que encuentre Windows", "")
+        self.printer_input.addItem("La impresora predeterminada de Windows", "")
         names = self.ctx.printer.printers()
         for name in names:
             self.printer_input.addItem(name, name)
         if current and current not in names:
-            self.printer_input.addItem(current, current)
+            self.printer_input.addItem(f"{current} (no está en Windows)", current)
+            self.printer_input.model().item(self.printer_input.count() - 1).setEnabled(False)
         index = self.printer_input.findData(current)
         self.printer_input.setCurrentIndex(index if index >= 0 else 0)
+        self.printer_input.blockSignals(False)
+        if names:
+            self.printer_input.setToolTip(f"{len(names)} impresora(s) encontradas en Windows.")
+        else:
+            self.printer_input.setToolTip(
+                "No hay impresoras instaladas en Windows. Instala una y toca «Buscar impresoras»."
+            )
+
+    def _refresh_printers(self) -> None:
+        self._load_printers()
+        total = max(0, self.printer_input.count() - 1)
+        if total:
+            show_info(self, "Impresoras encontradas", f"Windows tiene {total} impresora(s) disponible(s).")
+        else:
+            show_warning(
+                self,
+                "Windows no tiene impresoras instaladas. Instálala en Configuración de Windows y toca otra vez «Buscar impresoras».",
+            )
 
     def refresh(self) -> None:
         business = self.ctx.business_info()

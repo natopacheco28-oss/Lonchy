@@ -100,7 +100,7 @@ class ExpensesPage(QWidget):
                 self.description.text(),
                 cents_from_spin(self.amount),
                 self.category.currentText(),
-                self.ctx.staff.id if self.ctx.staff else None,
+                self.ctx.staff_id(),
             )
         except LonchiError as exc:
             show_error(self, exc.message)

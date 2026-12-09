@@ -8,6 +8,7 @@ avisa al usuario. No se simula una impresión que no ocurrió.
 from __future__ import annotations
 
 import logging
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -231,14 +232,84 @@ class TicketPrinter:
         return path
 
     def printers(self) -> list[str]:
+        """Todas las impresoras instaladas en Windows (locales y de red)."""
+        names = self._printers_pywin32() or self._printers_ctypes()
+        return sorted({name for name in names if name}, key=str.lower)
+
+    @staticmethod
+    def _printers_pywin32() -> list[str]:
         try:
             import win32print  # type: ignore
         except Exception:  # noqa: BLE001
             return []
         try:
-            return [printer[2] for printer in win32print.EnumPrinters(2)]
+            return [str(printer[2]) for printer in win32print.EnumPrinters(6)]
         except Exception:  # noqa: BLE001
             return []
+
+    @staticmethod
+    def _printers_ctypes() -> list[str]:
+        """Lee la lista de impresoras con la API de Windows, sin paquetes extra."""
+        if not sys.platform.startswith("win"):
+            return []
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            winspool = ctypes.WinDLL("winspool.drv", use_last_error=True)
+
+            class PrinterInfo4(ctypes.Structure):
+                _fields_ = [
+                    ("pPrinterName", wintypes.LPWSTR),
+                    ("pServerName", wintypes.LPWSTR),
+                    ("Attributes", wintypes.DWORD),
+                ]
+
+            flags = 0x00000002 | 0x00000004  # locales + de red
+            needed = wintypes.DWORD(0)
+            returned = wintypes.DWORD(0)
+            winspool.EnumPrintersW(
+                flags, None, 4, None, 0, ctypes.byref(needed), ctypes.byref(returned)
+            )
+            if needed.value <= 0:
+                return []
+            buffer = ctypes.create_string_buffer(needed.value)
+            ok = winspool.EnumPrintersW(
+                flags,
+                None,
+                4,
+                buffer,
+                needed.value,
+                ctypes.byref(needed),
+                ctypes.byref(returned),
+            )
+            if not ok:
+                return []
+            array = ctypes.cast(buffer, ctypes.POINTER(PrinterInfo4))
+            return [array[index].pPrinterName for index in range(returned.value)]
+        except Exception:  # noqa: BLE001 - sin impresoras se sigue pudiendo vender
+            return []
+
+    @staticmethod
+    def default_printer() -> str:
+        """Nombre de la impresora predeterminada de Windows, si hay."""
+        if not sys.platform.startswith("win"):
+            return ""
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            winspool = ctypes.WinDLL("winspool.drv", use_last_error=True)
+            size = wintypes.DWORD(0)
+            winspool.GetDefaultPrinterW(None, ctypes.byref(size))
+            if size.value <= 0:
+                return ""
+            buffer = ctypes.create_unicode_buffer(size.value)
+            if not winspool.GetDefaultPrinterW(buffer, ctypes.byref(size)):
+                return ""
+            return buffer.value or ""
+        except Exception:  # noqa: BLE001
+            return ""
 
     def send_raw(self, data: bytes, printer_name: str) -> str:
         """Send bytes to a Windows printer. Raises LonchiError when not possible."""

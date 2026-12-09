@@ -73,6 +73,18 @@ def test_pages_hidden_for_kitchen_role(ctx, app):
         window.close()
 
 
+def test_master_user_can_open_a_ticket(ctx, app, product_id):
+    """El usuario maestro no está en la tabla staff: la cuenta debe abrir igual."""
+    from lonchi.core.models import Staff
+
+    ctx.staff = Staff(id=0, name="nato", role="dueno", username="nato")
+    assert ctx.staff_id() is None
+    panel = AccountPanel(ctx, kind="mostrador")
+    panel.add_product(product_id, 1)
+    assert panel.order_id is not None
+    assert ctx.orders.subtotal(panel.order_id) == 1800
+
+
 def test_master_user_opens_with_default_password(ctx, app):
     login = LoginDialog(ctx)
     login.user.setText("nato")

@@ -71,7 +71,7 @@ class DeliveryDialog(QDialog):
                 customer_name=self.name_input.text(),
                 phone=self.phone_input.text(),
                 address=self.address_input.text(),
-                staff_id=self.ctx.staff.id if self.ctx.staff else None,
+                staff_id=self.ctx.staff_id(),
             )
         except LonchiError as exc:
             show_error(self, exc.message)
@@ -142,7 +142,7 @@ class OrdersPage(QWidget):
 
     def _new(self, kind: str) -> None:
         try:
-            order_id = self.ctx.orders.start_order(kind=kind, staff_id=self.ctx.staff.id if self.ctx.staff else None)
+            order_id = self.ctx.orders.start_order(kind=kind, staff_id=self.ctx.staff_id())
         except LonchiError as exc:
             show_error(self, exc.message)
             return
