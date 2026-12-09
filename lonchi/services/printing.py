@@ -312,26 +312,51 @@ class TicketPrinter:
             return ""
 
     def send_raw(self, data: bytes, printer_name: str) -> str:
-        """Send bytes to a Windows printer. Raises LonchiError when not possible."""
-        try:
-            import win32print  # type: ignore
-        except Exception as exc:  # noqa: BLE001
+        """Send bytes to a Windows printer using the Windows API (no extra packages)."""
+        if not sys.platform.startswith("win"):
             raise LonchiError(
-                "No se puede imprimir directo en esta computadora. Guarda el ticket y usa el programa de la impresora."
-            ) from exc
+                "Esta función solo funciona en Windows."
+            )
+        name = (printer_name or "").strip() or self.default_printer()
+        if not name:
+            raise LonchiError("No se encontró una impresora en Windows.")
         try:
-            handle = win32print.OpenPrinter(printer_name)
+            import ctypes
+            from ctypes import wintypes
+
+            winspool = ctypes.WinDLL("winspool.drv", use_last_error=True)
+
+            class DocInfo1(ctypes.Structure):
+                _fields_ = [
+                    ("pDocName", wintypes.LPWSTR),
+                    ("pOutputFile", wintypes.LPWSTR),
+                    ("pDatatype", wintypes.LPWSTR),
+                ]
+
+            handle = wintypes.HANDLE()
+            if not winspool.OpenPrinterW(name, ctypes.byref(handle), None):
+                raise LonchiError("No se pudo abrir la impresora. Revisa que esté instalada.")
             try:
-                job = win32print.StartDocPrinter(handle, 1, ("LONCHI", None, "RAW"))
-                win32print.StartPagePrinter(handle)
-                win32print.WritePrinter(handle, data)
-                win32print.EndPagePrinter(handle)
-                win32print.EndDocPrinter(handle)
+                doc = DocInfo1("LONCHI", None, "RAW")
+                job = winspool.StartDocPrinterW(handle, 1, ctypes.byref(doc))
+                if not job:
+                    raise LonchiError("La impresora no aceptó el trabajo.")
+                try:
+                    if not winspool.StartPagePrinter(handle):
+                        raise LonchiError("La impresora no aceptó la página.")
+                    written = wintypes.DWORD(0)
+                    buffer = ctypes.create_string_buffer(data) if data else None
+                    ok = winspool.WritePrinter(handle, buffer, len(data), ctypes.byref(written))
+                    if not ok or written.value != len(data):
+                        raise LonchiError("No se pudo enviar todo el ticket a la impresora.")
+                    winspool.EndPagePrinter(handle)
+                finally:
+                    winspool.EndDocPrinter(handle)
             finally:
-                win32print.ClosePrinter(handle)
+                winspool.ClosePrinter(handle)
+        except LonchiError:
+            raise
         except Exception as exc:  # noqa: BLE001
-            raise LonchiError(
-                "La impresora no respondió. Revisa que esté prendida y conectada."
-            ) from exc
-        self.log.info("Ticket enviado a impresora %s", printer_name)
-        return f"Ticket enviado a {printer_name}."
+            raise LonchiError("La impresora no respondió. Revisa que esté prendida y conectada.") from exc
+        self.log.info("Ticket enviado a impresora %s", name)
+        return f"Ticket enviado a {name}."

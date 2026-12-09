@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
 from lonchi.core.errors import LonchiError
 from lonchi.core.formats import format_datetime
 from lonchi.core.models import ROLE_LABELS
-from lonchi.integrations import integration_status
 from lonchi.ui.dialogs import StaffDialog
 from lonchi.ui.widgets import (
     card,
@@ -184,12 +183,6 @@ class BackupPage(QWidget):
         layout.addLayout(buttons)
         layout.addWidget(hint("Al restaurar, LONCHI guarda primero una copia de la base actual. Después pide cerrar y abrir la aplicación."))
 
-        status_card, status_layout = card(16, 6)
-        status_layout.addWidget(section_title("Funciones que necesitan proveedor externo"))
-        for key, text in integration_status().items():
-            status_layout.addWidget(label(f"• {key.upper()}: {text}", "hint", wrap=True))
-        status_layout.addWidget(hint("No se envía ningún dato del negocio a internet."))
-        layout.addWidget(status_card)
         self.refresh()
 
     def refresh(self) -> None:

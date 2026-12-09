@@ -73,8 +73,14 @@ def integration_status() -> dict[str, str]:
 
 
 def escpos_available() -> bool:
+    import sys
+
+    if not sys.platform.startswith("win"):
+        return False
     try:
-        import win32print  # noqa: F401
+        import ctypes
+
+        ctypes.WinDLL("winspool.drv")
     except Exception:  # noqa: BLE001
         return False
     return True
