@@ -40,64 +40,67 @@ QMainWindow, QDialog {{
 QWidget {{
     background: {CREAM};
     color: {BROWN};
-    font-size: 16px;
+    font-size: 14px;
 }}
 QLabel {{
     background: transparent;
 }}
 QLabel#h1 {{
-    font-size: 30px;
+    font-size: 24px;
     font-weight: 800;
     color: {BROWN};
 }}
 QLabel#h2 {{
-    font-size: 21px;
+    font-size: 17px;
     font-weight: 700;
     color: {BROWN};
 }}
 QLabel#hint {{
-    font-size: 14px;
+    font-size: 13px;
     color: {MUTED};
 }}
 QLabel#total {{
-    font-size: 38px;
+    font-size: 26px;
     font-weight: 900;
     color: {BROWN};
 }}
 QLabel#totalSmall {{
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 800;
     color: {BROWN};
 }}
 QLabel#moneyGood {{
-    font-size: 26px;
+    font-size: 19px;
     font-weight: 800;
     color: {GREEN};
 }}
 QLabel#moneyBad {{
-    font-size: 26px;
+    font-size: 19px;
     font-weight: 800;
     color: {RED};
 }}
 QLabel#badge {{
     background: {SOFT_ORANGE};
     color: {ORANGE};
-    border-radius: 11px;
-    padding: 4px 12px;
+    border-radius: 9px;
+    padding: 2px 9px;
+    font-size: 12px;
     font-weight: 700;
 }}
 QLabel#badgeGreen {{
     background: {SOFT_GREEN};
     color: {GREEN};
-    border-radius: 11px;
-    padding: 4px 12px;
+    border-radius: 9px;
+    padding: 2px 9px;
+    font-size: 12px;
     font-weight: 700;
 }}
 QLabel#badgeRed {{
     background: {SOFT_RED};
     color: {RED};
-    border-radius: 11px;
-    padding: 4px 12px;
+    border-radius: 9px;
+    padding: 2px 9px;
+    font-size: 12px;
     font-weight: 700;
 }}
 
@@ -129,10 +132,10 @@ QPushButton {{
     background: {WHITE};
     color: {BROWN};
     border: 1px solid {BORDER};
-    border-radius: 14px;
-    padding: 10px 16px;
-    min-height: 44px;
-    font-size: 16px;
+    border-radius: 9px;
+    padding: 5px 10px;
+    min-height: 26px;
+    font-size: 13px;
     font-weight: 600;
 }}
 QPushButton:hover {{
@@ -159,7 +162,7 @@ QPushButton#primary {{
     background: {ORANGE};
     color: {WHITE};
     border: 2px solid {ORANGE};
-    font-size: 19px;
+    font-size: 15px;
     font-weight: 800;
 }}
 QPushButton#primary:hover {{
@@ -170,7 +173,7 @@ QPushButton#success {{
     background: {GREEN};
     color: {WHITE};
     border: 2px solid {GREEN};
-    font-size: 20px;
+    font-size: 15px;
     font-weight: 800;
 }}
 QPushButton#success:hover {{
@@ -195,9 +198,9 @@ QPushButton#ghost {{
     background: transparent;
     border: 1px solid transparent;
     color: {MUTED};
-    min-height: 30px;
-    padding: 4px 10px;
-    font-size: 14px;
+    min-height: 18px;
+    padding: 1px 6px;
+    font-size: 12px;
     font-weight: 600;
 }}
 QPushButton#ghost:hover {{
@@ -209,12 +212,12 @@ QPushButton#nav {{
     background: transparent;
     color: {WHITE};
     border: 1px solid transparent;
-    border-radius: 12px;
-    padding: 12px 14px;
+    border-radius: 8px;
+    padding: 6px 10px;
     text-align: left;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
-    min-height: 46px;
+    min-height: 24px;
 }}
 QPushButton#nav:hover {{
     background: #4A362A;
@@ -229,11 +232,11 @@ QPushButton#navSmall {{
     background: transparent;
     color: #E6D9CD;
     border: 1px solid transparent;
-    border-radius: 10px;
-    padding: 8px 14px;
+    border-radius: 8px;
+    padding: 4px 10px;
     text-align: left;
-    font-size: 14px;
-    min-height: 36px;
+    font-size: 13px;
+    min-height: 20px;
 }}
 QPushButton#navSmall:hover {{
     background: #4A362A;
@@ -247,10 +250,10 @@ QPushButton#navSmall:checked {{
 QPushButton#tile {{
     background: {WHITE};
     border: 1px solid {BORDER};
-    border-radius: 14px;
-    padding: 10px;
-    min-height: 96px;
-    font-size: 16px;
+    border-radius: 10px;
+    padding: 6px;
+    min-height: 56px;
+    font-size: 13px;
     font-weight: 700;
 }}
 QPushButton#tile:hover {{
@@ -261,41 +264,41 @@ QPushButton#tileSoldOut {{
     background: #F0E7DE;
     color: {MUTED};
     border: 1px dashed {BORDER};
-    min-height: 96px;
+    min-height: 56px;
     font-weight: 600;
 }}
 QPushButton#tableFree {{
     background: {WHITE};
     border: 2px solid {GREEN};
-    border-radius: 14px;
-    min-height: 104px;
-    font-size: 16px;
+    border-radius: 10px;
+    min-height: 62px;
+    font-size: 14px;
     font-weight: 700;
 }}
 QPushButton#tableBusy {{
     background: {SOFT_ORANGE};
     border: 2px solid {ORANGE};
-    border-radius: 14px;
-    min-height: 104px;
-    font-size: 16px;
+    border-radius: 10px;
+    min-height: 62px;
+    font-size: 14px;
     font-weight: 700;
 }}
 QPushButton#tablePay {{
     background: {SOFT_BLUE};
     border: 2px solid {BLUE};
-    border-radius: 14px;
-    min-height: 104px;
-    font-size: 16px;
+    border-radius: 10px;
+    min-height: 62px;
+    font-size: 14px;
     font-weight: 700;
 }}
 
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTextEdit, QPlainTextEdit {{
     background: {WHITE};
     border: 1px solid {BORDER};
-    border-radius: 10px;
-    padding: 8px 10px;
-    min-height: 34px;
-    font-size: 17px;
+    border-radius: 8px;
+    padding: 4px 8px;
+    min-height: 24px;
+    font-size: 15px;
     selection-background-color: {ORANGE};
     selection-color: {WHITE};
 }}
@@ -303,10 +306,23 @@ QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdi
     border: 2px solid {BLUE};
 }}
 QLineEdit#bigInput, QDoubleSpinBox#bigInput {{
-    font-size: 30px;
+    font-size: 22px;
     font-weight: 800;
-    min-height: 56px;
-    padding: 6px 12px;
+    min-height: 38px;
+    padding: 2px 8px;
+}}
+QDateEdit {{
+    min-width: 118px;
+}}
+QSpinBox::up-button, QDoubleSpinBox::up-button,
+QSpinBox::down-button, QDoubleSpinBox::down-button {{
+    width: 16px;
+    background: transparent;
+    border: none;
+}}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {{
+    background: {SOFT_ORANGE};
 }}
 QComboBox::drop-down {{
     border: none;
@@ -326,21 +342,21 @@ QTableWidget, QListWidget, QTreeWidget {{
     background: {WHITE};
     alternate-background-color: #FDF6EE;
     border: 1px solid {BORDER};
-    border-radius: 12px;
+    border-radius: 10px;
     gridline-color: #F2E6D9;
-    font-size: 16px;
+    font-size: 13px;
 }}
 QHeaderView::section {{
     background: #F7EBDE;
     color: {BROWN};
-    padding: 9px;
+    padding: 5px;
     border: none;
     border-bottom: 1px solid {BORDER};
     font-weight: 700;
-    font-size: 15px;
+    font-size: 12px;
 }}
 QTableWidget::item {{
-    padding: 7px;
+    padding: 3px 6px;
 }}
 QTableWidget::item:selected {{
     background: {SOFT_ORANGE};
@@ -382,8 +398,8 @@ QTabWidget::pane {{
 QTabBar::tab {{
     background: transparent;
     color: {MUTED};
-    padding: 11px 20px;
-    font-size: 16px;
+    padding: 6px 14px;
+    font-size: 13px;
     font-weight: 600;
     border-bottom: 3px solid transparent;
 }}
@@ -394,9 +410,9 @@ QTabBar::tab:selected {{
 
 QGroupBox {{
     border: 1px solid {BORDER};
-    border-radius: 12px;
-    margin-top: 14px;
-    padding: 14px;
+    border-radius: 10px;
+    margin-top: 10px;
+    padding: 10px;
     background: {WHITE};
     font-weight: 700;
 }}
@@ -422,12 +438,12 @@ QMessageBox {{
     background: {CREAM};
 }}
 QCheckBox {{
-    font-size: 16px;
-    spacing: 8px;
+    font-size: 13px;
+    spacing: 6px;
 }}
 QCheckBox::indicator {{
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     border: 1px solid {BORDER};
     border-radius: 5px;
     background: {WHITE};
@@ -444,6 +460,6 @@ def apply_theme(app) -> None:
     try:
         from PySide6.QtGui import QFont
 
-        app.setFont(QFont("Segoe UI", 11))
+        app.setFont(QFont("Segoe UI", 9))
     except Exception:  # noqa: BLE001 - theme is cosmetic
         pass

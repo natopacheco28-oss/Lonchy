@@ -27,12 +27,16 @@ from lonchi.ui.theme import BROWN, GREEN, MUTED, RED
 log = logging.getLogger("lonchi.ui")
 
 
+MAX_BUTTON_HEIGHT = 40
+
+
 def make_button(text: str, kind: str | None = None, height: int | None = None) -> QPushButton:
+    """Button with the theme size. Big heights are capped so nothing looks crowded."""
     button = QPushButton(text)
     if kind:
         button.setObjectName(kind)
     if height:
-        button.setMinimumHeight(height)
+        button.setMinimumHeight(min(int(height), MAX_BUTTON_HEIGHT))
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     return button
 
@@ -115,10 +119,11 @@ def table(columns: list[str], stretch_column: int = 0, height: int | None = None
     widget.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     widget.setAlternatingRowColors(True)
     header = widget.horizontalHeader()
+    header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
     header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
     header.setSectionResizeMode(stretch_column, QHeaderView.ResizeMode.Stretch)
     header.setHighlightSections(False)
-    widget.verticalHeader().setDefaultSectionSize(42)
+    widget.verticalHeader().setDefaultSectionSize(30)
     if height:
         widget.setMinimumHeight(height)
     return widget

@@ -20,7 +20,7 @@ def app():
 def test_main_window_opens_every_page(ctx, app):
     window = MainWindow(ctx)
     try:
-        for key in ("sale", "tables", "kitchen", "cash", "orders", "menu", "credit", "inventory", "expenses", "reports", "staff", "backups", "help"):
+        for key in ("sale", "tables", "kitchen", "cash", "orders", "menu", "credit", "inventory", "expenses", "reports", "backups", "help"):
             window.go(key)
             assert window.stack.currentWidget() is not None
     finally:

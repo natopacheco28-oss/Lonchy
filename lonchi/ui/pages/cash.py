@@ -109,8 +109,8 @@ class CashPage(QWidget):
         super().__init__(parent)
         self.ctx = ctx
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(26, 20, 26, 20)
-        layout.setSpacing(12)
+        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setSpacing(8)
         layout.addWidget(heading("Caja", "Abre la caja al empezar el día. Haz el corte al cerrar."))
         status_card, status_layout = card(18, 8)
         head = QHBoxLayout()

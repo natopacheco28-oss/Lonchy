@@ -17,9 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from lonchi.core.models import ROLE_LABELS
-from lonchi.ui.dialogs import LoginDialog
-from lonchi.ui.pages.admin import BackupPage, HelpPage, StaffPage
+from lonchi.ui.pages.admin import BackupPage, HelpPage
 from lonchi.ui.pages.cash import CashPage
 from lonchi.ui.pages.credit import CreditPage
 from lonchi.ui.pages.expenses import ExpensesPage
@@ -44,7 +42,6 @@ PAGES = {
     "inventory": ("📦 Inventario", "inventory", InventoryPage, False),
     "expenses": ("🛍 Gastos", "expenses", ExpensesPage, False),
     "reports": ("📊 Reportes", "reports", ReportPage, False),
-    "staff": ("👥 Empleados y ajustes", "staff", StaffPage, False),
     "backups": ("💾 Respaldos", "backups", BackupPage, False),
     "help": ("❔ Ayuda", None, HelpPage, False),
 }
@@ -57,7 +54,7 @@ class MainWindow(QMainWindow):
         self.pages: dict[str, QWidget] = {}
         self.nav_buttons: dict[str, QPushButton] = {}
         self.setWindowTitle("LONCHI — Tu lonchería, más fácil")
-        self.setMinimumSize(1180, 760)
+        self.setMinimumSize(1024, 640)
         self._build()
         self._apply_permissions()
         self._start_page()
@@ -78,15 +75,15 @@ class MainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(262)
+        sidebar.setFixedWidth(206)
         nav_layout = QVBoxLayout(sidebar)
-        nav_layout.setContentsMargins(14, 18, 14, 18)
-        nav_layout.setSpacing(6)
+        nav_layout.setContentsMargins(10, 12, 10, 12)
+        nav_layout.setSpacing(3)
         brand = QLabel("🥘 LONCHI")
-        brand.setStyleSheet("color:white;font-size:26px;font-weight:900;padding:2px 6px")
+        brand.setStyleSheet("color:white;font-size:21px;font-weight:900;padding:2px 6px")
         nav_layout.addWidget(brand)
         slogan = QLabel("Tu lonchería, más fácil")
-        slogan.setStyleSheet("color:#D9C7B6;font-size:13px;padding:0 6px 12px 6px")
+        slogan.setStyleSheet("color:#D9C7B6;font-size:11px;padding:0 6px 8px 6px")
         nav_layout.addWidget(slogan)
 
         self.group = QButtonGroup(self)
@@ -107,14 +104,6 @@ class MainWindow(QMainWindow):
             self.nav_buttons[key] = button
             self.group.addButton(button)
         nav_layout.addStretch(1)
-        self.employee_label = QLabel("")
-        self.employee_label.setStyleSheet("color:#D9C7B6;font-size:13px;padding:8px 6px")
-        self.employee_label.setWordWrap(True)
-        nav_layout.addWidget(self.employee_label)
-        self.switch_button = QPushButton("🔑 Cambiar de empleado")
-        self.switch_button.setObjectName("navSmall")
-        self.switch_button.clicked.connect(self._switch_employee)
-        nav_layout.addWidget(self.switch_button)
         help_button = QPushButton("❔ Ayuda")
         help_button.setObjectName("navSmall")
         help_button.clicked.connect(lambda: self.go("help"))
@@ -129,9 +118,9 @@ class MainWindow(QMainWindow):
 
         topbar = QFrame()
         topbar.setObjectName("topbar")
-        topbar.setFixedHeight(74)
+        topbar.setFixedHeight(56)
         top_layout = QHBoxLayout(topbar)
-        top_layout.setContentsMargins(24, 10, 24, 10)
+        top_layout.setContentsMargins(18, 6, 18, 6)
         self.business_label = label("", "h2")
         top_layout.addWidget(self.business_label)
         top_layout.addStretch(1)
@@ -159,10 +148,6 @@ class MainWindow(QMainWindow):
             self.cash_badge.setText("Caja cerrada")
             self.cash_badge.setObjectName("badgeRed")
         self.cash_badge.setStyleSheet("")
-        if self.ctx.staff:
-            self.employee_label.setText(f"{self.ctx.staff.name}\n{ROLE_LABELS.get(self.ctx.staff.role, '')}")
-        else:
-            self.employee_label.setText("Modo configuración\nsin empleados")
 
     def _tick(self) -> None:
         self._refresh_topbar()
@@ -212,18 +197,6 @@ class MainWindow(QMainWindow):
                 refresh()
             except Exception as exc:  # noqa: BLE001
                 show_error(self, f"No se pudo actualizar «{text}». {exc}")
-        self._refresh_topbar()
-
-    def _switch_employee(self) -> None:
-        if not self.ctx.auth.has_staff():
-            show_error(self, "No hay empleados registrados. Crea uno en «Empleados y ajustes».")
-            return
-        dialog = LoginDialog(self.ctx, self)
-        if not dialog.exec() or dialog.staff is None:
-            return
-        self.ctx.staff = dialog.staff
-        self._apply_permissions()
-        self._start_page()
         self._refresh_topbar()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt API

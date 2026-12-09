@@ -24,8 +24,6 @@ from lonchi.ui.widgets import (
     label,
     make_button,
     selected_id,
-    show_error,
-    show_info,
     show_warning,
     table,
 )
@@ -61,10 +59,11 @@ class AccountPanel(QFrame):
 
     def _build(self) -> None:
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(7)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(5)
 
         head = QHBoxLayout()
+        head.setSpacing(6)
         title = label("TU CUENTA", "h2")
         head.addWidget(title)
         head.addStretch(1)
@@ -74,45 +73,42 @@ class AccountPanel(QFrame):
         self.context_label = label("", "hint")
         layout.addWidget(self.context_label)
 
-        self.items_table = table(["Platillo", "Cant.", "Importe"], stretch_column=0)
-        self.items_table.setMinimumHeight(150)
-        self.items_table.doubleClicked.connect(lambda: self._plus())
-        layout.addWidget(self.items_table, 1)
-
         qty_row = QHBoxLayout()
-        qty_row.setSpacing(8)
+        qty_row.setSpacing(4)
         for text, action in (("− 1", self._minus), ("+ 1", self._plus), ("Nota", self._note), ("Quitar", self._remove)):
-            button = make_button(text, height=40)
+            button = make_button(text, height=28)
             connect(button, self, action)
             qty_row.addWidget(button)
         layout.addLayout(qty_row)
 
+        self.items_table = table(["Platillo", "Cant.", "Importe"], stretch_column=0)
+        self.items_table.setMinimumHeight(110)
+        self.items_table.doubleClicked.connect(lambda: self._plus())
+        layout.addWidget(self.items_table, 1)
+
         extras = QHBoxLayout()
-        extras.setSpacing(6)
-        custom = make_button("＋ Otro concepto", "ghost", height=34)
+        extras.setSpacing(4)
+        custom = make_button("＋ Otro concepto", "ghost")
         connect(custom, self, self._add_custom)
         extras.addWidget(custom)
-        clear = make_button("Vaciar", "ghost", height=34)
+        clear = make_button("Vaciar", "ghost")
         connect(clear, self, self._clear)
         extras.addWidget(clear)
         layout.addLayout(extras)
 
-        totals = QHBoxLayout()
         self.subtotal_label = label(fmt(0), "hint")
-        totals.addWidget(self.subtotal_label)
-        totals.addStretch(1)
+        layout.addWidget(self.subtotal_label)
+
         total_row = QHBoxLayout()
+        total_row.setSpacing(6)
         total_row.addWidget(label("TOTAL", "h2"))
         total_row.addStretch(1)
         self.total_label = QLabel(fmt(0))
-        self.total_label.setObjectName("total")
+        self.total_label.setObjectName("totalSmall")
         total_row.addWidget(self.total_label)
         layout.addLayout(total_row)
 
-        kitchen = make_button("👨‍🍳 Mandar a cocina", height=46)
-        connect(kitchen, self, self._send_kitchen)
-        layout.addWidget(kitchen)
-        pay = make_button("✓ COBRAR", "success", height=58)
+        pay = make_button("✓ COBRAR", "success", height=44)
         connect(pay, self, self._pay)
         layout.addWidget(pay)
 
@@ -270,19 +266,6 @@ class AccountPanel(QFrame):
             return
         self.ctx.orders.add_custom_item(self._ensure_order(), name.strip(), 1, int(round(price * 100)))
         self.refresh()
-
-    def _send_kitchen(self) -> None:
-        if not self.order_id:
-            show_warning(self, "Todavía no hay platillos en la cuenta.")
-            return
-        pending = self.ctx.orders.pending_items(self.order_id)
-        if not pending:
-            show_info(self, "Cocina", "No hay platillos nuevos para cocina.")
-            return
-        data = self.ctx.comanda_bytes(self.order_id, pending)
-        path = self.ctx.printer.save(data, f"comanda-{self.order_id}")
-        self.ctx.orders.mark_printed([int(item["id"]) for item in pending])
-        show_info(self, "Comanda lista", f"Se guardó la comanda para cocina:\n{path}")
 
     def _clear(self) -> None:
         if not self.order_id:

@@ -12,7 +12,7 @@
 1. Toca los platillos. Se van a la cuenta de la derecha.
 2. Toca un platillo de la cuenta y usa **+ 1**, **− 1**, **Nota** o **Quitar**.
 3. Toca **✓ COBRAR**.
-4. Elige cómo paga: efectivo, tarjeta, transferencia, mixto o fiado.
+4. Elige cómo paga: efectivo, tarjeta, transferencia o mixto.
 5. Si es efectivo, toca **Exacto** o escribe cuánto te dio. LONCHI muestra el cambio.
 6. Si quieres propina, toca 10 %, 15 % u **Otra**.
 7. Confirma. El ticket se guarda en la carpeta `tickets/`.

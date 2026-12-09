@@ -35,7 +35,7 @@ class ReportPage(QWidget):
         self.ctx = ctx
         self.report = None
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(26, 20, 26, 20)
+        layout.setContentsMargins(18, 14, 18, 14)
         layout.setSpacing(10)
         layout.addWidget(heading("Reportes", "Lo que vendiste, lo que gastaste y lo que te quedó."))
 

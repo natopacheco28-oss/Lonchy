@@ -90,7 +90,7 @@ class TicketActions:
 
 
 class PaymentDialog(QDialog):
-    """Cobro en efectivo, tarjeta, transferencia, mixto o fiado, con propina."""
+    """Cobro en efectivo, tarjeta, transferencia o mixto, con propina."""
 
     def __init__(self, ctx, order_id: int, parent=None):
         super().__init__(parent)
@@ -101,7 +101,8 @@ class PaymentDialog(QDialog):
         self.tip_cents = 0
         self.method = "efectivo"
         self.setWindowTitle(f"Cobrar cuenta #{order_id}")
-        self.setMinimumSize(720, 600)
+        self.setMinimumSize(560, 560)
+        self.resize(620, 650)
         self._build()
         self._update_totals()
 
@@ -109,12 +110,12 @@ class PaymentDialog(QDialog):
 
     def _build(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(24, 20, 24, 20)
-        outer.setSpacing(14)
+        outer.setContentsMargins(16, 12, 16, 12)
+        outer.setSpacing(8)
 
         header = QHBoxLayout()
         title = QLabel(f"Cuenta #{self.order_id}")
-        title.setObjectName("h1")
+        title.setObjectName("h2")
         header.addWidget(title)
         header.addStretch(1)
         self.total_label = QLabel()
@@ -126,8 +127,8 @@ class PaymentDialog(QDialog):
 
         body = QWidget()
         inner = QVBoxLayout(body)
-        inner.setContentsMargins(0, 0, 6, 0)
-        inner.setSpacing(12)
+        inner.setContentsMargins(0, 0, 4, 0)
+        inner.setSpacing(8)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -135,7 +136,7 @@ class PaymentDialog(QDialog):
         outer.addWidget(scroll, 1)
 
         # Propina
-        tip_card, tip_layout = card(14, 10, soft=True)
+        tip_card, tip_layout = card(10, 6, soft=True)
         tip_layout.addWidget(label("¿Deja propina?", "h2"))
         tip_row = QHBoxLayout()
         self.tip_buttons: list[QPushButton] = []
@@ -146,25 +147,34 @@ class PaymentDialog(QDialog):
             tip_row.addWidget(button)
             self.tip_buttons.append(button)
         self.tip_buttons[0].setChecked(True)
-        self.custom_tip = money_spin()
-        self.custom_tip.setMinimumWidth(190)
-        self.custom_tip.valueChanged.connect(self._custom_tip_changed)
-        tip_row.addWidget(label("Otra:"))
-        tip_row.addWidget(self.custom_tip)
+        tip_row.addStretch(1)
         tip_layout.addLayout(tip_row)
+        other_row = QHBoxLayout()
+        other_row.setSpacing(6)
         self.tip_hint = label("", "hint")
-        tip_layout.addWidget(self.tip_hint)
+        other_row.addWidget(self.tip_hint, 1)
+        other_row.addWidget(label("Otra cantidad:"))
+        self.custom_tip = money_spin()
+        self.custom_tip.setFixedWidth(150)
+        self.custom_tip.valueChanged.connect(self._custom_tip_changed)
+        other_row.addWidget(self.custom_tip)
+        tip_layout.addLayout(other_row)
         inner.addWidget(tip_card)
 
         # Forma de pago
-        methods_card, methods_layout = card(14, 10, soft=True)
+        methods_card, methods_layout = card(10, 6, soft=True)
         methods_layout.addWidget(label("¿Cómo va a pagar?", "h2"))
         grid = QGridLayout()
-        grid.setSpacing(10)
+        grid.setSpacing(6)
         self.method_buttons: dict[str, QPushButton] = {}
-        method_options = list(PAYMENT_METHODS.items())[:3] + [("mixto", "Mixto")] + list(PAYMENT_METHODS.items())[3:]
+        method_options = [
+            ("efectivo", PAYMENT_METHODS["efectivo"]),
+            ("tarjeta", PAYMENT_METHODS["tarjeta"]),
+            ("transferencia", PAYMENT_METHODS["transferencia"]),
+            ("mixto", "Mixto"),
+        ]
         for index, (method, text) in enumerate(method_options):
-            button = make_button(text, height=58)
+            button = make_button(text, height=40)
             button.setCheckable(True)
             button.clicked.connect(lambda _=False, m=method: self._set_method(m))
             grid.addWidget(button, index // 3, index % 3)
@@ -177,7 +187,6 @@ class PaymentDialog(QDialog):
         self.stack.addWidget(self._plain_page("Tarjeta", "Referencia del voucher (opcional)"))
         self.stack.addWidget(self._plain_page("Transferencia", "Referencia o folio (opcional)"))
         self.stack.addWidget(self._mixed_page())
-        self.stack.addWidget(self._credit_page())
         inner.addWidget(self.stack)
         inner.addStretch(1)
 
@@ -186,11 +195,11 @@ class PaymentDialog(QDialog):
 
         buttons = QDialogButtonBox()
         cancel = buttons.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
-        cancel.setMinimumHeight(56)
+        cancel.setMinimumHeight(44)
         self.pay_button = buttons.addButton("✓ COBRAR", QDialogButtonBox.ButtonRole.AcceptRole)
         self.pay_button.setObjectName("success")
-        self.pay_button.setMinimumHeight(62)
-        self.pay_button.setMinimumWidth(240)
+        self.pay_button.setMinimumHeight(46)
+        self.pay_button.setMinimumWidth(170)
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self._pay)
         outer.addWidget(buttons)
@@ -207,8 +216,9 @@ class PaymentDialog(QDialog):
         self.received.valueChanged.connect(self._update_totals)
         layout.addWidget(self.received)
         quick = QHBoxLayout()
+        quick.setSpacing(6)
         for text, amount in (("Exacto", -1), ("$100", 10000), ("$200", 20000), ("$500", 50000), ("$1,000", 100000)):
-            button = make_button(text, height=48)
+            button = make_button(text, height=36)
             button.clicked.connect(lambda _=False, a=amount: self._quick_cash(a))
             quick.addWidget(button)
         layout.addLayout(quick)
@@ -246,42 +256,6 @@ class PaymentDialog(QDialog):
         layout.addWidget(self.mixed_hint)
         return page
 
-    def _credit_page(self) -> QWidget:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(label("Fiado: se apunta a la cuenta del cliente", "h2"))
-        row = QHBoxLayout()
-        self.customer_combo = QComboBox()
-        self._load_customers()
-        row.addWidget(self.customer_combo, 1)
-        new_button = make_button("＋ Cliente nuevo")
-        connect(new_button, self, self._new_customer)
-        row.addWidget(new_button)
-        layout.addLayout(row)
-        return page
-
-    # --- Datos ------------------------------------------------------------
-
-    def _load_customers(self) -> None:
-        self.customer_combo.clear()
-        customers = self.ctx.credit.list_customers()
-        if not customers:
-            self.customer_combo.addItem("No hay clientes registrados", None)
-            return
-        for customer in customers:
-            self.customer_combo.addItem(
-                f"{customer['name']} — debe {fmt(int(customer['balance_cents']))}", int(customer["id"])
-            )
-
-    def _new_customer(self) -> None:
-        dialog = CustomerDialog(self.ctx, self)
-        if dialog.exec():
-            self._load_customers()
-            index = self.customer_combo.findData(dialog.customer_id)
-            if index >= 0:
-                self.customer_combo.setCurrentIndex(index)
-
     # --- Estado -----------------------------------------------------------
 
     def _set_tip_percent(self, percent: int) -> None:
@@ -309,14 +283,12 @@ class PaymentDialog(QDialog):
         self.method = method
         for name, button in self.method_buttons.items():
             button.setChecked(name == method)
-        index = {"efectivo": 0, "tarjeta": 1, "transferencia": 2, "mixto": 3, "fiado": 4}[method]
+        index = {"efectivo": 0, "tarjeta": 1, "transferencia": 2, "mixto": 3}.get(method, 0)
         self.stack.setCurrentIndex(index)
         if method == "efectivo" and cents_from_spin(self.received) == 0:
             self.received.setValue((self.subtotal + self.tip_cents) / 100)
         if method == "mixto":
             self.mixed_cash.setValue((self.subtotal + self.tip_cents) / 200)
-        if method == "fiado":
-            self._load_customers()
         self._update_totals()
 
     def _quick_cash(self, amount: int) -> None:
@@ -367,7 +339,7 @@ class PaymentDialog(QDialog):
             elif self.method in {"tarjeta", "transferencia"}:
                 payments = [PaymentLine(self.method, total, self.reference_input.text().strip())]
                 result = self.ctx.payments.pay_order(self.order_id, payments, tip_cents=self.tip_cents)
-            elif self.method == "mixto":
+            else:
                 cash = cents_from_spin(self.mixed_cash)
                 other = max(0, total - cash)
                 if cash <= 0 or other <= 0:
@@ -378,14 +350,6 @@ class PaymentDialog(QDialog):
                 ]
                 result = self.ctx.payments.pay_order(
                     self.order_id, payments, tip_cents=self.tip_cents, cash_received_cents=cash
-                )
-            else:
-                customer_id = self.customer_combo.currentData()
-                if not customer_id:
-                    raise ValidationError("Para fiar, primero registra al cliente con el botón «Cliente nuevo».")
-                payments = [PaymentLine("fiado", total)]
-                result = self.ctx.payments.pay_order(
-                    self.order_id, payments, tip_cents=self.tip_cents, customer_id=int(customer_id)
                 )
         except LonchiError as exc:
             show_error(self, exc.message)

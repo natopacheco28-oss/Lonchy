@@ -38,8 +38,8 @@ class ExpensesPage(QWidget):
         super().__init__(parent)
         self.ctx = ctx
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(26, 20, 26, 20)
-        layout.setSpacing(12)
+        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setSpacing(8)
         layout.addWidget(heading("Gastos", "Apunta las compras del día para saber cuánto te quedó."))
 
         form_card, form_layout = card(16, 10)

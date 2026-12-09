@@ -23,7 +23,7 @@ def main() -> int:
     app = QApplication.instance() or QApplication([])
     apply_theme(app)
     window = MainWindow(ctx)
-    window.resize(1360, 860)
+    window.resize(1360, 720)
     window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     window.show()
     app.processEvents()
@@ -36,6 +36,8 @@ def main() -> int:
     sale_page.account.add_product(int(tacos["id"]), 2)
     sale_page.account.add_product(int(tacos["id"]), 1, "sin cebolla")
     app.processEvents()
+    sale_page.account.items_table.selectRow(0)
+    app.processEvents()
     window.grab().save(str(out / "lonchi-venta.png"))
 
     from lonchi.ui.dialogs import PaymentDialog
@@ -47,9 +49,10 @@ def main() -> int:
     dialog.grab().save(str(out / "lonchi-cobro.png"))
     dialog.close()
 
-    window.go("cash")
-    app.processEvents()
-    window.grab().save(str(out / "lonchi-caja.png"))
+    for key in ("tables", "kitchen", "menu", "cash", "reports"):
+        window.go(key)
+        app.processEvents()
+        window.grab().save(str(out / f"lonchi-{key}.png"))
     window.close()
     print(f"Capturas en {out}")
     return 0
