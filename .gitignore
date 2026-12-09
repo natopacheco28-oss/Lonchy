@@ -2,8 +2,16 @@ __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
+.freebuff/
+data/
 data/*.db*
 backups/
 logs/
+tickets/
+exports/
+photos/
 build/
 dist/
+*.spec
+*.log
+*.bin
