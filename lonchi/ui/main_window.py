@@ -25,7 +25,6 @@ from lonchi.ui.pages.expenses import ExpensesPage
 from lonchi.ui.pages.history import HistoryPage
 from lonchi.ui.pages.inventory import InventoryPage
 from lonchi.ui.pages.menu import MenuPage
-from lonchi.ui.pages.orders import OrdersPage
 from lonchi.ui.pages.reports import ReportPage
 from lonchi.ui.pages.sale import SalePage
 from lonchi.ui.pages.settings import SettingsPage
@@ -37,7 +36,6 @@ PAGES = {
     "sale": ("🧾 Vender", "pos", SalePage, True),
     "tables": ("🍽 Mesas", "tables", TablesPage, True),
     "cash": ("💵 Caja", "cash", CashPage, True),
-    "orders": ("🥡 Pedidos", "orders", OrdersPage, False),
     "history": ("🧾 Ventas del día", "cash", HistoryPage, False),
     "menu": ("🥘 Platillos y menú", "menu", MenuPage, False),
     "inventory": ("📦 Inventario", "inventory", InventoryPage, False),
