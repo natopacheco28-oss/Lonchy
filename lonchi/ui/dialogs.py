@@ -195,9 +195,6 @@ class PaymentDialog(QDialog):
         inner.addWidget(self.stack)
         inner.addStretch(1)
 
-        self.print_check = QCheckBox("Imprimir ticket si hay impresora conectada")
-        outer.addWidget(self.print_check)
-
         buttons = QDialogButtonBox()
         cancel = buttons.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
         cancel.setMinimumHeight(44)
@@ -360,7 +357,7 @@ class PaymentDialog(QDialog):
             show_error(self, exc.message)
             return
         self.paid = result
-        delivery = TicketActions.deliver(self.ctx, self.order_id, self.print_check.isChecked())
+        delivery = TicketActions.deliver(self.ctx, self.order_id, True)
         self._show_result(result)
         log.info("Ticket: %s", delivery)
         self.accept()
