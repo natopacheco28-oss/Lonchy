@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from lonchi.core.errors import LonchiError
+from lonchi.core.formats import format_datetime
 from lonchi.core.money import fmt
 from lonchi.ui.dialogs import CustomerDialog
 from lonchi.ui.widgets import (
@@ -46,7 +47,7 @@ class HistoryDialog(QDialog):
             table_widget,
             [
                 [
-                    entry["created_at"][:16],
+                    format_datetime(entry["created_at"]),
                     "Cargo (fiado)" if entry["kind"] == "cargo" else "Abono",
                     entry["note"] or "",
                     fmt(int(entry["amount_cents"])),

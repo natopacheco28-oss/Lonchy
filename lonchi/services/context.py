@@ -8,6 +8,7 @@ from pathlib import Path
 
 from lonchi import __version__
 from lonchi.core.config import AppPaths, build_paths
+from lonchi.core.formats import format_time
 from lonchi.core.logging_setup import get_logger, setup_logging
 from lonchi.core.models import BusinessInfo, Staff
 from lonchi.data.db import Database
@@ -20,6 +21,7 @@ from lonchi.services.catalog import CatalogService
 from lonchi.services.credit import CreditService
 from lonchi.services.expenses import ExpenseService
 from lonchi.services.inventory import InventoryService
+from lonchi.services.license import MasterAccess, RememberedLogin
 from lonchi.services.orders import OrderService
 from lonchi.services.payments import PaymentService
 from lonchi.services.printing import TicketPrinter, build_comanda, build_ticket
@@ -43,6 +45,7 @@ class AppContext:
     reports: ReportService
     backups: BackupService
     printer: TicketPrinter
+    master: MasterAccess
     staff: Staff | None = None
     version: str = __version__
     session_notes: list[str] = field(default_factory=list)
@@ -59,12 +62,38 @@ class AppContext:
             printer_width_mm=58 if width <= 58 else 80,
         )
 
-    def save_business(self, name: str, address: str, phone: str, footer: str, width_mm: int) -> None:
+    def save_business(
+        self, name: str, address: str, phone: str, footer: str, width_mm: int, logo_path: str | None = None
+    ) -> None:
         self.settings.set("business_name", name.strip() or "Mi lonchería")
         self.settings.set("business_address", address.strip())
         self.settings.set("business_phone", phone.strip())
         self.settings.set("ticket_footer", footer.strip())
         self.settings.set("printer_width_mm", "58" if width_mm <= 58 else "80")
+        if logo_path is not None:
+            self.settings.set("business_logo", str(logo_path))
+
+    def logo_path(self) -> str:
+        path = self.settings.get("business_logo", "").strip()
+        if path and Path(path).exists():
+            return path
+        return ""
+
+    # --- Impresora --------------------------------------------------------
+
+    def printer_name(self) -> str:
+        return self.settings.get("printer_name", "").strip()
+
+    def print_target(self) -> str | None:
+        """Saved printer when it exists, else the first Windows printer."""
+        saved = self.printer_name()
+        printers = self.printer.printers()
+        if saved and (not printers or saved in printers):
+            return saved
+        return printers[0] if printers else None
+
+    def remember(self) -> RememberedLogin:
+        return RememberedLogin(self.paths.data / "sesion.json")
 
     # --- Permisos ---------------------------------------------------------
 
@@ -115,7 +144,7 @@ class AppContext:
         session = self.cash.current_session()
         if not session:
             return "Caja cerrada"
-        return f"Caja abierta desde {session['opened_at'][11:16]}"
+        return f"Caja abierta desde {format_time(session['opened_at'])}"
 
     def employee_text(self) -> str:
         if self.staff is None:
@@ -150,6 +179,7 @@ def build_context(root: Path | str | None = None, auto_backup: bool = True) -> A
         reports=ReportService(db),
         backups=BackupService(db, paths.backups),
         printer=TicketPrinter(paths.tickets),
+        master=MasterAccess(paths.data / ".acceso.json"),
     )
     if auto_backup:
         try:

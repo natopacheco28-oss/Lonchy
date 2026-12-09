@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -29,18 +30,22 @@ from PySide6.QtWidgets import (
 )
 
 from lonchi.core.errors import LonchiError, ValidationError
-from lonchi.core.models import PAYMENT_METHODS, ROLE_LABELS, PaymentLine
+from lonchi.core.models import PAYMENT_METHODS, ROLE_LABELS, PaymentLine, Staff
 from lonchi.core.money import fmt, percent_of
+from lonchi.services.license import wipe_installation
 from lonchi.ui.theme import GREEN, ORANGE, RED
 from lonchi.ui.widgets import (
     card,
+    confirm,
     connect,
     hint,
     label,
     make_button,
+    selected_id,
     show_error,
     show_info,
     show_warning,
+    table,
 )
 
 log = logging.getLogger("lonchi.ui.dialogs")
@@ -77,13 +82,13 @@ class TicketActions:
             return "La venta quedó guardada, pero no se pudo escribir el archivo del ticket."
         message = f"Ticket guardado en:\n{path}"
         if want_print:
-            printers = ctx.printer.printers()
-            if not printers:
-                message += "\n\nNo se encontró impresora. Revisa la configuración de Windows."
+            target = ctx.print_target()
+            if not target:
+                message += "\n\nNo se encontró impresora. Revisa Ajustes de Windows o Configuraciones."
                 return message
             try:
-                ctx.printer.send_raw(data, printers[0])
-                message += f"\n\nImpreso en: {printers[0]}"
+                ctx.printer.send_raw(data, target)
+                message += f"\n\nImpreso en: {target}"
             except LonchiError as exc:
                 message += f"\n\nNo se pudo imprimir: {exc.message}"
         return message
@@ -568,7 +573,7 @@ class StaffDialog(QDialog):
         form.addRow("PIN", self.pin_input)
         form.addRow("Repite el PIN", self.pin_confirm)
         layout.addLayout(form)
-        layout.addWidget(hint("El dueño puede ver todo. El cajero vende y cobra. Cocina solo ve comandas. Nadie tiene una contraseña maestra."))
+        layout.addWidget(hint("El dueño puede ver todo. El cajero vende y cobra. Cocina solo ve comandas."))
         buttons = QDialogButtonBox()
         cancel = buttons.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
         save = buttons.addButton("Guardar", QDialogButtonBox.ButtonRole.AcceptRole)
@@ -611,66 +616,68 @@ class StaffDialog(QDialog):
 
 
 class LoginDialog(QDialog):
-    """PIN pad. Sin empleados registrados no hay entrada posible: se configura primero."""
+    """Entrada con usuario y contraseña, como en los sistemas de restaurante."""
 
     def __init__(self, ctx, parent=None):
         super().__init__(parent)
         self.ctx = ctx
         self.staff = None
+        self.store = ctx.remember()
         self.setWindowTitle("LONCHI — Entrar")
-        self.setMinimumSize(460, 620)
+        self.setMinimumWidth(450)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 28, 32, 28)
-        layout.setSpacing(14)
+        layout.setContentsMargins(32, 26, 32, 26)
+        layout.setSpacing(10)
         title = QLabel("🥘 LONCHI")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size:34px;font-weight:900;color:#E8590C")
+        title.setStyleSheet("font-size:32px;font-weight:900;color:#E8590C")
         layout.addWidget(title)
-        layout.addWidget(hint("Entra con tu PIN para empezar a vender."))
-        self.pin = QLineEdit()
-        self.pin.setEchoMode(QLineEdit.EchoMode.Password)
-        self.pin.setMaxLength(6)
-        self.pin.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.pin.setObjectName("bigInput")
-        self.pin.setPlaceholderText("PIN")
-        layout.addWidget(self.pin)
+        layout.addWidget(hint("Entra con tu usuario y tu contraseña para empezar a vender."))
+        form = QFormLayout()
+        self.user = QLineEdit()
+        self.user.setPlaceholderText("Usuario")
+        self.password = QLineEdit()
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password.setMaxLength(6)
+        self.password.setPlaceholderText("Contraseña")
+        form.addRow("Usuario", self.user)
+        form.addRow("Contraseña", self.password)
+        layout.addLayout(form)
+        self.remember_check = QCheckBox("Recordar usuario y contraseña")
+        layout.addWidget(self.remember_check)
         self.message = label("", "hint")
         self.message.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.message)
-        keypad = QGridLayout()
-        keypad.setSpacing(10)
-        for number in range(1, 10):
-            button = make_button(str(number), height=64)
-            button.setStyleSheet("font-size:24px;font-weight:800")
-            button.clicked.connect(lambda _=False, n=str(number): self._add_digit(n))
-            keypad.addWidget(button, (number - 1) // 3, (number - 1) % 3)
-        zero = make_button("0", height=64)
-        zero.setStyleSheet("font-size:24px;font-weight:800")
-        zero.clicked.connect(lambda: self._add_digit("0"))
-        keypad.addWidget(zero, 3, 1)
-        erase = make_button("⌫", height=64)
-        erase.clicked.connect(lambda: self.pin.setText(self.pin.text()[:-1]))
-        keypad.addWidget(erase, 3, 0)
-        clear = make_button("Borrar", height=64)
-        clear.clicked.connect(lambda: self.pin.clear())
-        keypad.addWidget(clear, 3, 2)
-        layout.addLayout(keypad)
-        enter = make_button("ENTRAR", "success", height=68)
-        enter.setMinimumHeight(68)
+        enter = make_button("ENTRAR", "success", height=46)
         connect(enter, self, self._login)
         layout.addWidget(enter)
-        self.pin.returnPressed.connect(self._login)
-
-    def _add_digit(self, digit: str) -> None:
-        if len(self.pin.text()) < 6:
-            self.pin.setText(self.pin.text() + digit)
+        self.password.returnPressed.connect(self._login)
+        saved = self.store.load()
+        if saved:
+            self.user.setText(saved[0])
+            self.password.setText(saved[1])
+            self.remember_check.setChecked(True)
+            self.password.setFocus()
+        else:
+            self.user.setFocus()
 
     def _login(self) -> None:
-        staff = self.ctx.auth.login(self.pin.text())
+        user = self.user.text().strip()
+        password = self.password.text().strip()
+        staff: Staff | None = None
+        if user and user.lower() == self.ctx.master.user.lower() and self.ctx.master.verify(password):
+            staff = Staff(id=0, name=self.ctx.master.user, role="dueno", username=self.ctx.master.user)
+        else:
+            staff = self.ctx.auth.login_user(user, password)
         if staff is None:
-            self.message.setText("Ese PIN no es de nadie. Intenta otra vez.")
-            self.pin.clear()
+            self.message.setText("El usuario o la contraseña no son correctos.")
+            self.password.clear()
+            self.password.setFocus()
             return
+        if self.remember_check.isChecked():
+            self.store.save(user, password)
+        else:
+            self.store.clear()
         self.staff = staff
         self.accept()
 
@@ -693,6 +700,8 @@ class SetupDialog(QDialog):
         self.business_input.setPlaceholderText("Ejemplo: Lonchería Doña Mari")
         self.owner_input = QLineEdit()
         self.owner_input.setPlaceholderText("Tu nombre")
+        self.username_input = QLineEdit()
+        self.username_input.setPlaceholderText("Para entrar al sistema, por ejemplo: mari")
         self.pin_input = QLineEdit()
         self.pin_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.pin_input.setMaxLength(6)
@@ -702,10 +711,11 @@ class SetupDialog(QDialog):
         self.pin_confirm.setMaxLength(6)
         form.addRow("Nombre del negocio", self.business_input)
         form.addRow("Tu nombre", self.owner_input)
-        form.addRow("PIN del dueño", self.pin_input)
-        form.addRow("Repite el PIN", self.pin_confirm)
+        form.addRow("Usuario", self.username_input)
+        form.addRow("Contraseña", self.pin_input)
+        form.addRow("Repite la contraseña", self.pin_confirm)
         layout.addLayout(form)
-        layout.addWidget(hint("No hay contraseña maestra. Guarda tu PIN. Si lo olvidas, puedes restaurar un respaldo."))
+        layout.addWidget(hint("Guarda tu usuario y contraseña. Si los olvidas, puedes restaurar un respaldo."))
         buttons = QDialogButtonBox()
         later = buttons.addButton("Ahora no", QDialogButtonBox.ButtonRole.RejectRole)
         save = buttons.addButton("Empezar a vender", QDialogButtonBox.ButtonRole.AcceptRole)
@@ -733,8 +743,225 @@ class SetupDialog(QDialog):
                 self.ctx.settings.get("ticket_footer", "¡Gracias por su visita!"),
                 int(self.ctx.settings.get("printer_width_mm", "80") or 80),
             )
-            self.ctx.auth.create_staff(self.owner_input.text(), "dueno", pin)
+            self.ctx.auth.create_staff(
+                self.owner_input.text(), "dueno", pin, self.username_input.text().strip() or None
+            )
         except LonchiError as exc:
             show_error(self, exc.message)
             return
         self.accept()
+
+
+class MasterPasswordDialog(QDialog):
+    """Ask the installation password. Used for menu changes and Ctrl+P."""
+
+    def __init__(self, ctx, parent=None, title: str = "Acceso de instalación"):
+        super().__init__(parent)
+        self.ctx = ctx
+        self.setWindowTitle(title)
+        self.setMinimumWidth(420)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(26, 22, 26, 22)
+        layout.setSpacing(10)
+        layout.addWidget(label("Contraseña maestra", "h1"))
+        layout.addWidget(hint("Solo el instalador del sistema conoce esta contraseña."))
+        self.password = QLineEdit()
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password.setMaxLength(6)
+        self.password.setObjectName("bigInput")
+        self.password.setPlaceholderText("Contraseña maestra")
+        layout.addWidget(self.password)
+        buttons = QDialogButtonBox()
+        cancel = buttons.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
+        enter = buttons.addButton("Entrar", QDialogButtonBox.ButtonRole.AcceptRole)
+        enter.setObjectName("primary")
+        cancel.setMinimumHeight(40)
+        enter.setMinimumHeight(40)
+        buttons.rejected.connect(self.reject)
+        buttons.accepted.connect(self._check)
+        layout.addWidget(buttons)
+        self.password.returnPressed.connect(self._check)
+
+    def _check(self) -> None:
+        if self.ctx.master.verify(self.password.text()):
+            self.accept()
+            return
+        show_warning(self, "La contraseña maestra no es correcta.")
+        self.password.clear()
+        self.password.setFocus()
+
+
+def ask_master(ctx, parent=None) -> bool:
+    return MasterPasswordDialog(ctx, parent).exec() == QDialog.DialogCode.Accepted
+
+
+class MasterDialog(QDialog):
+    """Control of the installation: master user and full reset."""
+
+    def __init__(self, ctx, parent=None):
+        super().__init__(parent)
+        self.ctx = ctx
+        self.setWindowTitle("Control de instalación")
+        self.setMinimumWidth(540)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(26, 22, 26, 22)
+        layout.setSpacing(10)
+        layout.addWidget(label("Control de instalación", "h1"))
+        layout.addWidget(hint("Este apartado no aparece en Configuraciones."))
+        form = QFormLayout()
+        self.user_input = QLineEdit(ctx.master.user)
+        self.password_input = QLineEdit()
+        self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password_input.setMaxLength(6)
+        self.password_input.setPlaceholderText("Dejar vacío para no cambiarla")
+        self.confirm_input = QLineEdit()
+        self.confirm_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.confirm_input.setMaxLength(6)
+        form.addRow("Usuario maestro", self.user_input)
+        form.addRow("Contraseña nueva", self.password_input)
+        form.addRow("Repite la contraseña", self.confirm_input)
+        layout.addLayout(form)
+        save = make_button("Guardar cambios", "primary")
+        connect(save, self, self._save)
+        layout.addWidget(save)
+        layout.addSpacing(6)
+        layout.addWidget(label("Restablecer el software", "h2"))
+        layout.addWidget(
+            hint("Borra la base de datos y todo lo configurado: ventas, platillos, usuarios y respaldos. No se puede deshacer.")
+        )
+        reset = make_button("🧨 Restablecer todo el software", "danger")
+        connect(reset, self, self._reset)
+        layout.addWidget(reset)
+        close = make_button("Cerrar")
+        close.clicked.connect(self.reject)
+        layout.addWidget(close)
+
+    def _save(self) -> None:
+        password = self.password_input.text().strip()
+        if password != self.confirm_input.text().strip():
+            show_warning(self, "Las dos contraseñas no son iguales.")
+            return
+        try:
+            self.ctx.master.change(self.user_input.text(), password or None)
+        except LonchiError as exc:
+            show_error(self, exc.message)
+            return
+        show_info(self, "Datos guardados", "El acceso de instalación quedó actualizado.")
+        self.accept()
+
+    def _reset(self) -> None:
+        if not confirm(
+            self,
+            "Se borrarán la base de datos, los platillos, las ventas y todo lo configurado.\n\n¿Restablecer el software?",
+            "Restablecer todo",
+        ):
+            return
+        if not confirm(
+            self,
+            "Esta acción no se puede deshacer. La próxima vez que abras LONCHI empezará como nuevo.\n\n¿Seguro?",
+            "Última confirmación",
+        ):
+            return
+        timer = getattr(self.parent(), "timer", None)
+        if timer is not None:
+            timer.stop()
+        wipe_installation(self.ctx.paths)
+        show_info(self, "Software restablecido", "Se borraron los datos. Abre LONCHI otra vez para empezar de nuevo.")
+        application = QApplication.instance()
+        if application is not None:
+            application.quit()
+        self.accept()
+
+
+class UsersDialog(QDialog):
+    """Give access to the people that use the business on this computer."""
+
+    def __init__(self, ctx, parent=None):
+        super().__init__(parent)
+        self.ctx = ctx
+        self.setWindowTitle("Usuarios del sistema")
+        self.setMinimumSize(700, 560)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 18, 24, 18)
+        layout.setSpacing(8)
+        layout.addWidget(label("Usuarios del sistema", "h1"))
+        layout.addWidget(hint("Da de alta a cada persona que usará LONCHI. Cada una entra con su usuario y contraseña."))
+        self.users_table = table(["Nombre", "Usuario", "Puesto", "Estado"], stretch_column=0, height=220)
+        layout.addWidget(self.users_table, 1)
+        form = QGridLayout()
+        form.setSpacing(6)
+        self.name_input = QLineEdit()
+        self.name_input.setPlaceholderText("Nombre")
+        self.username_input = QLineEdit()
+        self.username_input.setPlaceholderText("Usuario")
+        self.password_input = QLineEdit()
+        self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password_input.setMaxLength(6)
+        self.password_input.setPlaceholderText("4 a 6 números")
+        self.role_input = QComboBox()
+        for role, text in ROLE_LABELS.items():
+            self.role_input.addItem(text, role)
+        form.addWidget(self.name_input, 0, 0)
+        form.addWidget(self.username_input, 0, 1)
+        form.addWidget(self.password_input, 0, 2)
+        form.addWidget(self.role_input, 0, 3)
+        layout.addLayout(form)
+        buttons = QHBoxLayout()
+        add = make_button("＋ Agregar usuario", "primary")
+        connect(add, self, self._add)
+        delete = make_button("Eliminar usuario", "danger")
+        connect(delete, self, self._delete)
+        buttons.addWidget(add)
+        buttons.addWidget(delete)
+        buttons.addStretch(1)
+        close = make_button("Cerrar")
+        close.clicked.connect(self.reject)
+        buttons.addWidget(close)
+        layout.addLayout(buttons)
+        self.refresh()
+
+    def refresh(self) -> None:
+        people = self.ctx.auth.list_staff()
+        self.users_table.setRowCount(len(people))
+        for index, person in enumerate(people):
+            values = [
+                person.name,
+                person.username,
+                ROLE_LABELS.get(person.role, person.role),
+                "Activo" if person.active else "Inactivo",
+            ]
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(str(value))
+                if column == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, person.id)
+                self.users_table.setItem(index, column, item)
+
+    def _add(self) -> None:
+        try:
+            self.ctx.auth.create_staff(
+                self.name_input.text(),
+                str(self.role_input.currentData()),
+                self.password_input.text(),
+                self.username_input.text().strip() or None,
+            )
+        except LonchiError as exc:
+            show_error(self, exc.message)
+            return
+        self.name_input.clear()
+        self.username_input.clear()
+        self.password_input.clear()
+        self.refresh()
+
+    def _delete(self) -> None:
+        staff_id = selected_id(self.users_table)
+        if staff_id is None:
+            show_warning(self, "Toca el usuario que quieres eliminar.")
+            return
+        if not confirm(self, "Ese usuario ya no podrá entrar a LONCHI. ¿Eliminarlo?", "Eliminar usuario"):
+            return
+        try:
+            self.ctx.auth.delete(staff_id)
+        except LonchiError as exc:
+            show_error(self, exc.message)
+            return
+        self.refresh()

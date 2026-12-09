@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 from lonchi.core.errors import LonchiError
 from lonchi.core.models import today_iso
 from lonchi.core.money import fmt
-from lonchi.ui.dialogs import ProductDialog, money_spin
+from lonchi.ui.dialogs import ProductDialog, ask_master, money_spin
 from lonchi.ui.widgets import (
     confirm,
     connect,
@@ -159,6 +159,8 @@ class MenuPage(QWidget):
     # --- Acciones ---------------------------------------------------------
 
     def _new(self) -> None:
+        if not ask_master(self.ctx, self):
+            return
         dialog = ProductDialog(self.ctx, self)
         if dialog.exec():
             self.refresh()
@@ -167,6 +169,8 @@ class MenuPage(QWidget):
         product_id = selected_id(self.products_table)
         if product_id is None:
             show_warning(self, "Toca el platillo que quieres editar.")
+            return
+        if not ask_master(self.ctx, self):
             return
         try:
             product = self.ctx.catalog.get(product_id)
@@ -194,6 +198,8 @@ class MenuPage(QWidget):
         product_id = selected_id(self.products_table)
         if product_id is None:
             show_warning(self, "Toca el platillo que quieres quitar.")
+            return
+        if not ask_master(self.ctx, self):
             return
         if not confirm(self, "Se quitará del menú. Las ventas viejas no se borran.", "Quitar platillo"):
             return

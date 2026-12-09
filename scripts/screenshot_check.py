@@ -49,10 +49,23 @@ def main() -> int:
     dialog.grab().save(str(out / "lonchi-cobro.png"))
     dialog.close()
 
-    for key in ("tables", "kitchen", "menu", "cash", "reports"):
+    for key in ("tables", "history", "menu", "cash", "reports", "settings"):
         window.go(key)
         app.processEvents()
         window.grab().save(str(out / f"lonchi-{key}.png"))
+
+    from lonchi.ui.dialogs import LoginDialog, MasterDialog, UsersDialog
+
+    for name, dialog in (
+        ("login", LoginDialog(ctx)),
+        ("master", MasterDialog(ctx)),
+        ("users", UsersDialog(ctx)),
+    ):
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+        dialog.show()
+        app.processEvents()
+        dialog.grab().save(str(out / f"lonchi-{name}.png"))
+        dialog.close()
     window.close()
     print(f"Capturas en {out}")
     return 0

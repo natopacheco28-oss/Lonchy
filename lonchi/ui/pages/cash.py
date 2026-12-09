@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from lonchi.core.errors import LonchiError
+from lonchi.core.formats import format_datetime, format_time
 from lonchi.core.money import fmt
 from lonchi.services.cash import CutResult
 from lonchi.ui.dialogs import cents_from_spin, money_spin
@@ -154,7 +155,7 @@ class CashPage(QWidget):
     def refresh(self) -> None:
         session = self.ctx.cash.current_session()
         if session:
-            self.status_title.setText(f"Caja abierta desde las {session['opened_at'][11:16]}")
+            self.status_title.setText(f"Caja abierta desde las {format_time(session['opened_at'])}")
             self.status_badge.setText("ABIERTA")
             self.status_badge.setObjectName("badgeGreen")
             data = self.ctx.cash.breakdown(int(session["id"]))
@@ -167,7 +168,7 @@ class CashPage(QWidget):
             fill_table(
                 self.movements_table,
                 [
-                    [m["created_at"][11:16], m["kind"].title(), m["reason"], fmt(int(m["amount_cents"]))]
+                    [format_time(m["created_at"]), m["kind"].title(), m["reason"], fmt(int(m["amount_cents"]))]
                     for m in reversed(movements)
                 ],
             )
@@ -188,8 +189,8 @@ class CashPage(QWidget):
             self.history_table,
             [
                 [
-                    row["opened_at"][:16],
-                    (row["closed_at"] or "")[:16],
+                    format_datetime(row["opened_at"]),
+                    format_datetime(row["closed_at"]),
                     fmt(int(row["expected_cents"] or 0)),
                     fmt(int(row["counted_cents"] or 0)),
                     fmt(int(row["difference_cents"] or 0)),

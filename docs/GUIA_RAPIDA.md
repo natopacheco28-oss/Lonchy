@@ -2,10 +2,12 @@
 
 ## Primer día
 
-1. Abre LONCHI y escribe el nombre de tu negocio y tu PIN de dueño.
-2. Ve a **Empleados y ajustes** y pon los datos del ticket: dirección, teléfono y mensaje.
-3. Elige el ancho de la impresora: 58 mm o 80 mm.
+1. Abre LONCHI y escribe el nombre de tu negocio, tu usuario y tu contraseña.
+2. Ve a **Configuraciones** y pon el nombre del local, la dirección, el teléfono y el logo.
+3. En **Impresora y ticket** elige tu impresora y el ancho del papel: 58 mm u 80 mm.
 4. Ve a **Caja** y toca **Abrir caja**. Escribe con cuánto dinero empiezas.
+
+La próxima vez puedes marcar **Recordar usuario y contraseña** para no escribirlos otra vez.
 
 ## Cobrar
 
@@ -25,12 +27,6 @@
 - **✂ Dividir cuenta**: elige platillos y se van a una cuenta nueva.
 - Al cobrar, la mesa queda libre sola.
 
-## Cocina
-
-- En la cuenta toca **👨‍🍳 Mandar a cocina**. Se guarda la comanda.
-- En **Cocina** cada platillo tiene un botón: pendiente → preparando → lista → entregada.
-- **🖨 Comanda** vuelve a guardar el archivo de la comanda.
-
 ## Pedidos
 
 - **🥡 Para llevar**: cuenta nueva sin mesa.
@@ -43,11 +39,10 @@
   **Poner en el menú de hoy**. Ese precio se usa al vender.
 - **🚫 Agotado / disponible** cambia la disponibilidad de un platillo al momento.
 
-## Fiado
+## Ventas del día
 
-1. En el cobro elige **Fiado** y el cliente (o créalo ahí mismo).
-2. En **Fiado** toca al cliente y registra **abonos**.
-3. **📜 Historial** muestra cargos y abonos.
+- **Ventas del día** muestra todo lo que ya se cobró hoy, con su hora de 12 horas.
+- Toca una venta y usa **🖨 Reimprimir ticket** si alguien necesita su ticket otra vez.
 
 ## Caja y corte
 
@@ -66,10 +61,9 @@
 - Copia ese archivo a una memoria USB de vez en cuando.
 - **♻ Restaurar seleccionado** regresa a los datos de ese respaldo. Después cierra y abre LONCHI.
 
-## Si olvidé mi PIN
+## Si olvidé mi contraseña
 
-No hay contraseña maestra. El dueño puede cambiar el PIN de cualquier empleado desde
-**Empleados y ajustes**. Si nadie puede entrar, restaura un respaldo anterior.
+Si nadie puede entrar, restaura un respaldo anterior o pide ayuda a quien instaló el sistema.
 
 ## Si la impresora no imprime
 

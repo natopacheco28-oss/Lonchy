@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 from lonchi.core.errors import LonchiError, ValidationError
+from lonchi.core.formats import format_datetime, format_time
 from lonchi.core.money import fmt
 from lonchi.core.models import ORDER_KINDS, PAYMENT_METHODS, BusinessInfo
 
@@ -90,8 +91,8 @@ def ticket_text(
             lines.extend(center(row, width) for row in _wrap(part, width))
     lines.append("=" * width)
     kind = ORDER_KINDS.get(order.get("kind", "mostrador"), "Mostrador")
-    when = order.get("closed_at") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    lines.append(f"Ticket #{order.get('id', 0)}  {when[:16]}")
+    when = format_datetime(order.get("closed_at") or datetime.now())
+    lines.append(f"Ticket #{order.get('id', 0)}  {when}")
     label = kind
     if order.get("table_name"):
         label = f"{kind} {order['table_name']}"
@@ -134,7 +135,7 @@ def comanda_text(business: BusinessInfo, order: dict, items: Sequence[dict], wid
         lines.append(f"Mesa: {order['table_name']}")
     if order.get("customer_name"):
         lines.append(f"Cliente: {order['customer_name']}")
-    lines.append(f"Hora: {datetime.now().strftime('%H:%M')}")
+    lines.append(f"Hora: {format_time(datetime.now())}")
     lines.append("-" * width)
     for item in items:
         lines.append(f"{int(item['qty'])} x {item['name']}".ljust(width))

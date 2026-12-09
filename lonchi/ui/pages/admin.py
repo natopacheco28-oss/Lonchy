@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from lonchi.core.errors import LonchiError
+from lonchi.core.formats import format_datetime
 from lonchi.core.models import ROLE_LABELS
 from lonchi.integrations import integration_status
 from lonchi.ui.dialogs import StaffDialog
@@ -198,7 +199,7 @@ class BackupPage(QWidget):
             from PySide6.QtWidgets import QTableWidgetItem
 
             size_mb = backup["size_bytes"] / (1024 * 1024)
-            values = [backup["name"], backup["created_at"][:16].replace("T", " "), backup["label"], f"{size_mb:.2f} MB"]
+            values = [backup["name"], format_datetime(backup["created_at"]), backup["label"], f"{size_mb:.2f} MB"]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(str(value))
                 if column == 0:
@@ -273,19 +274,18 @@ class HelpPage(QWidget):
             "LONCHI te dice el cambio.<br><br>"
             "<b>Mesas</b><br>"
             "Toca una mesa libre y agrega platillos. En la cuenta puedes mover la mesa, unir dos cuentas o dividirla.<br><br>"
-            "<b>Cocina</b><br>"
-            "Cada platillo tiene un botón de estado. Un toque lo pasa a preparando, luego lista y luego entregada.<br><br>"
             "<b>Caja</b><br>"
             "Abre la caja al empezar. Registra entradas y salidas. Al cerrar, haz el corte: escribes lo que contaste y "
             "LONCHI te dice si falta o sobra dinero.<br><br>"
-            "<b>Fiado</b><br>"
-            "En una venta elige la forma de pago «Fiado» y el cliente. Después registra abonos desde la sección Fiado.<br><br>"
+            "<b>Ventas del día</b><br>"
+            "Ahí ves todo lo que se cobró hoy. Toca una venta y usa «Reimprimir ticket» si alguien necesita su ticket otra vez.<br><br>"
+            "<b>Configuraciones</b><br>"
+            "Ahí cambias el nombre, la dirección, el logo, la impresora y el ancho del papel: 58 mm u 80 mm.<br><br>"
             "<b>Si algo sale mal</b><br>"
             "LONCHI guarda un respaldo automático al abrir y al cerrar. También puedes hacer uno a mano en Respaldos. "
             "Ahí mismo puedes restaurar un respaldo anterior.<br><br>"
-            "<b>PIN olvidado</b><br>"
-            "No hay contraseña maestra. El dueño puede cambiar el PIN de cualquier empleado. Si nadie puede entrar, "
-            "restaura un respaldo o pide ayuda a quien instaló el sistema.<br><br>"
+            "<b>Contraseña olvidada</b><br>"
+            "Si nadie puede entrar, restaura un respaldo o pide ayuda a quien instaló el sistema.<br><br>"
             "<b>Dónde están mis datos</b><br>"
             f"{self.ctx.paths.data}<br><br>"
             f"Versión {self.ctx.version} · datos en esta computadora · sin internet."

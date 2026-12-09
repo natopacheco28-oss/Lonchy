@@ -49,6 +49,7 @@ class Staff:
     name: str
     role: str
     active: bool = True
+    username: str = ""
 
     @property
     def allowed(self) -> set[str]:

@@ -20,7 +20,7 @@ def app():
 def test_main_window_opens_every_page(ctx, app):
     window = MainWindow(ctx)
     try:
-        for key in ("sale", "tables", "kitchen", "cash", "orders", "menu", "credit", "inventory", "expenses", "reports", "backups", "help"):
+        for key in ("sale", "tables", "cash", "orders", "history", "menu", "inventory", "expenses", "reports", "settings", "backups", "help"):
             window.go(key)
             assert window.stack.currentWidget() is not None
     finally:
@@ -52,10 +52,11 @@ def test_setup_and_login_dialogs(ctx, app):
     setup.close()
     ctx.auth.create_staff("Ana", "cajero", "1234")
     login = LoginDialog(ctx)
-    login.pin.setText("1234")
+    login.user.setText("ana")
+    login.password.setText("1234")
     login._login()
     assert login.staff is not None and login.staff.name == "Ana"
-    login.pin.setText("0000")
+    login.password.setText("0000")
     login._login()
     assert login.staff.name == "Ana"
 
@@ -66,7 +67,16 @@ def test_pages_hidden_for_kitchen_role(ctx, app):
     window = MainWindow(ctx)
     try:
         assert window.nav_buttons["sale"].isHidden()
-        assert not window.nav_buttons["kitchen"].isHidden()
-        assert window.stack.currentWidget() is window.pages["kitchen"]
+        assert "kitchen" not in window.nav_buttons
+        assert window.stack.currentWidget() is window.pages["help"]
     finally:
         window.close()
+
+
+def test_master_user_opens_with_default_password(ctx, app):
+    login = LoginDialog(ctx)
+    login.user.setText("nato")
+    login.password.setText("1208")
+    login._login()
+    assert login.staff is not None and login.staff.role == "dueno"
+    login.close()

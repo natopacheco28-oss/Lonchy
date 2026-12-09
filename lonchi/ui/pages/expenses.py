@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from lonchi.core.errors import LonchiError
+from lonchi.core.formats import format_datetime
 from lonchi.core.money import fmt
 from lonchi.ui.dialogs import cents_from_spin, money_spin
 from lonchi.ui.widgets import (
@@ -80,7 +81,7 @@ class ExpensesPage(QWidget):
             from PySide6.QtWidgets import QTableWidgetItem
 
             values = [
-                expense["created_at"][:16],
+                format_datetime(expense["created_at"]),
                 expense["description"],
                 expense["category"],
                 fmt(int(expense["amount_cents"])),

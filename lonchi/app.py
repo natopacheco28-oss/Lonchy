@@ -32,16 +32,12 @@ def run() -> int:
         return 1
 
     if not ctx.auth.has_staff():
-        setup = SetupDialog(ctx)
-        setup.exec()
-        if not setup.skipped:
-            staff = ctx.auth.login(setup.pin_input.text().strip())
-            ctx.staff = staff
-    else:
-        login = LoginDialog(ctx)
-        if not login.exec() or login.staff is None:
-            return 0
-        ctx.staff = login.staff
+        SetupDialog(ctx).exec()
+    login = LoginDialog(ctx)
+    if not login.exec() or login.staff is None:
+        return 0
+    ctx.staff = login.staff
+    ctx.settings.set("setup_done", "1")
 
     window = MainWindow(ctx)
     window.showMaximized()

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -17,16 +18,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from lonchi.core.formats import format_datetime
 from lonchi.ui.pages.admin import BackupPage, HelpPage
 from lonchi.ui.pages.cash import CashPage
-from lonchi.ui.pages.credit import CreditPage
 from lonchi.ui.pages.expenses import ExpensesPage
+from lonchi.ui.pages.history import HistoryPage
 from lonchi.ui.pages.inventory import InventoryPage
-from lonchi.ui.pages.kitchen import KitchenPage
 from lonchi.ui.pages.menu import MenuPage
 from lonchi.ui.pages.orders import OrdersPage
 from lonchi.ui.pages.reports import ReportPage
 from lonchi.ui.pages.sale import SalePage
+from lonchi.ui.pages.settings import SettingsPage
 from lonchi.ui.pages.tables import TablesPage
 from lonchi.ui.widgets import label, make_button, show_error
 
@@ -34,14 +36,14 @@ from lonchi.ui.widgets import label, make_button, show_error
 PAGES = {
     "sale": ("🧾 Vender", "pos", SalePage, True),
     "tables": ("🍽 Mesas", "tables", TablesPage, True),
-    "kitchen": ("👨‍🍳 Cocina", "kitchen", KitchenPage, True),
     "cash": ("💵 Caja", "cash", CashPage, True),
     "orders": ("🥡 Pedidos", "orders", OrdersPage, False),
+    "history": ("🧾 Ventas del día", "cash", HistoryPage, False),
     "menu": ("🥘 Platillos y menú", "menu", MenuPage, False),
-    "credit": ("🤝 Fiado", "credit", CreditPage, False),
     "inventory": ("📦 Inventario", "inventory", InventoryPage, False),
     "expenses": ("🛍 Gastos", "expenses", ExpensesPage, False),
     "reports": ("📊 Reportes", "reports", ReportPage, False),
+    "settings": ("⚙ Configuraciones", "backups", SettingsPage, False),
     "backups": ("💾 Respaldos", "backups", BackupPage, False),
     "help": ("❔ Ayuda", None, HelpPage, False),
 }
@@ -58,6 +60,8 @@ class MainWindow(QMainWindow):
         self._build()
         self._apply_permissions()
         self._start_page()
+        QShortcut(QKeySequence("Ctrl+P"), self, activated=self._open_master)
+        QShortcut(QKeySequence("Ctrl+M"), self, activated=self._open_users)
         self.timer = QTimer(self)
         self.timer.setInterval(20000)
         self.timer.timeout.connect(self._tick)
@@ -121,6 +125,10 @@ class MainWindow(QMainWindow):
         topbar.setFixedHeight(56)
         top_layout = QHBoxLayout(topbar)
         top_layout.setContentsMargins(18, 6, 18, 6)
+        self.logo_label = QLabel()
+        self.logo_label.setFixedHeight(34)
+        self.logo_label.hide()
+        top_layout.addWidget(self.logo_label)
         self.business_label = label("", "h2")
         top_layout.addWidget(self.business_label)
         top_layout.addStretch(1)
@@ -139,7 +147,19 @@ class MainWindow(QMainWindow):
 
     def _refresh_topbar(self) -> None:
         self.business_label.setText(self.ctx.business_info().name)
-        self.clock_label.setText(datetime.now().strftime("%d/%m/%Y  %H:%M"))
+        logo = self.ctx.logo_path()
+        if logo:
+            pixmap = QPixmap(logo)
+            if not pixmap.isNull():
+                self.logo_label.setPixmap(
+                    pixmap.scaledToHeight(34, Qt.TransformationMode.SmoothTransformation)
+                )
+                self.logo_label.show()
+            else:
+                self.logo_label.hide()
+        else:
+            self.logo_label.hide()
+        self.clock_label.setText(format_datetime(datetime.now()))
         session = self.ctx.cash.current_session()
         if session:
             self.cash_badge.setText("Caja abierta")
@@ -198,6 +218,21 @@ class MainWindow(QMainWindow):
             except Exception as exc:  # noqa: BLE001
                 show_error(self, f"No se pudo actualizar «{text}». {exc}")
         self._refresh_topbar()
+
+    def _open_master(self) -> None:
+        from lonchi.ui.dialogs import MasterDialog, ask_master
+
+        if not ask_master(self.ctx, self):
+            return
+        MasterDialog(self.ctx, self).exec()
+        if not self.ctx.paths.db_file.exists():
+            return
+        self._refresh_topbar()
+
+    def _open_users(self) -> None:
+        from lonchi.ui.dialogs import UsersDialog
+
+        UsersDialog(self.ctx, self).exec()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt API
         try:

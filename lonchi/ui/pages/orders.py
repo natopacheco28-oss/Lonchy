@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from lonchi.core.errors import LonchiError
+from lonchi.core.formats import format_time
 from lonchi.core.money import fmt
 from lonchi.ui.pages.tables import AccountDialog
 from lonchi.ui.widgets import (
@@ -123,7 +124,7 @@ class OrdersPage(QWidget):
                 order["customer_name"] or "",
                 order["address"] or "",
                 fmt(int(order["subtotal_cents"])),
-                order["opened_at"][11:16],
+                format_time(order["opened_at"]),
             ]
             for order in orders
         ]

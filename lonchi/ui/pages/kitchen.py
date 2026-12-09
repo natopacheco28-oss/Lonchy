@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from lonchi.core.formats import format_time
 from lonchi.core.models import KITCHEN_STATUS, ORDER_KINDS
 from lonchi.ui.widgets import card, connect, heading, hint, label, make_button, show_info, show_warning
 
@@ -63,7 +64,7 @@ class KitchenPage(QWidget):
             title = label(f"Cuenta #{entry['order_id']} · {place}", "h2")
             head.addWidget(title)
             head.addStretch(1)
-            head.addWidget(label(entry["opened_at"][11:16], "hint"))
+            head.addWidget(label(format_time(entry["opened_at"]), "hint"))
             print_button = make_button("🖨 Comanda", "ghost", height=40)
             connect(print_button, self, lambda e=entry: self._print(e))
             head.addWidget(print_button)

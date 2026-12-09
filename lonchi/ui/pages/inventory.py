@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from lonchi.core.errors import LonchiError
+from lonchi.core.formats import format_datetime
 from lonchi.core.money import fmt
 from lonchi.ui.dialogs import money_spin
 from lonchi.ui.widgets import (
@@ -289,7 +290,7 @@ class InventoryPage(QWidget):
         widget.setRowCount(len(movements))
         for row_index, movement in enumerate(movements):
             values = [
-                movement["created_at"][:16],
+                format_datetime(movement["created_at"]),
                 movement["kind"].title(),
                 f"{float(movement['qty']):+g}",
                 movement["note"] or "",

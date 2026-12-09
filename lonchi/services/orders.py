@@ -62,6 +62,10 @@ class OrderService:
     def open_orders(self, kind: str | None = None) -> list[dict]:
         return [dict(row) for row in self.orders.open_orders(kind)]
 
+    def history(self, day: str | None = None) -> list[dict]:
+        """Paid orders of one day, newest first."""
+        return [dict(row) for row in self.orders.paid_orders(day or today_iso())]
+
     def open_order_for_table(self, table_id: int) -> int | None:
         row = self.orders.open_order_for_table(table_id)
         return int(row["id"]) if row else None

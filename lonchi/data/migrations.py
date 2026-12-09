@@ -243,6 +243,16 @@ MIGRATIONS: tuple[Migration, ...] = (
             ('Mesa 5', 'Salón'), ('Mesa 6', 'Terraza'), ('Mesa 7', 'Terraza'), ('Mesa 8', 'Terraza');
         """,
     ),
+    Migration(
+        3,
+        "usuario_de_acceso",
+        """
+        ALTER TABLE staff ADD COLUMN username TEXT;
+        UPDATE staff SET username = lower(replace(replace(replace(name, ' ', ''), '.', ''), 'á', 'a')) || id
+            WHERE username IS NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_username ON staff(username);
+        """,
+    ),
 )
 
 

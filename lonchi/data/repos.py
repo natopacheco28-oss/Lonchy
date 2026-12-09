@@ -255,6 +255,17 @@ class OrderRepo(BaseRepo):
         with self.db.read() as connection:
             return connection.execute(sql, params).fetchall()
 
+    def paid_orders(self, day: str) -> list[sqlite3.Row]:
+        with self.db.read() as connection:
+            return connection.execute(
+                "SELECT o.*, t.name AS table_name, "
+                "(SELECT COALESCE(SUM(i.qty*i.unit_price_cents),0) FROM order_items i WHERE i.order_id=o.id) AS subtotal_cents, "
+                "(SELECT GROUP_CONCAT(DISTINCT p.method) FROM payments p WHERE p.order_id=o.id) AS methods "
+                "FROM orders o LEFT JOIN dining_tables t ON t.id=o.table_id "
+                "WHERE o.status='cobrada' AND date(o.closed_at)=date(?) ORDER BY o.id DESC",
+                (day,),
+            ).fetchall()
+
     def open_order_for_table(self, table_id: int) -> sqlite3.Row | None:
         with self.db.read() as connection:
             return connection.execute(
@@ -784,13 +795,23 @@ class StaffRepo(BaseRepo):
         with self.db.read() as connection:
             return connection.execute("SELECT * FROM staff WHERE active=1 ORDER BY id").fetchall()
 
-    def create(self, name: str, role: str, pin_hash: str, pin_salt: str) -> int:
+    def create(self, name: str, role: str, pin_hash: str, pin_salt: str, username: str | None = None) -> int:
         with self.db.tx() as connection:
             cursor = connection.execute(
-                "INSERT INTO staff(name, role, pin_hash, pin_salt) VALUES(?,?,?,?)",
-                (name, role, pin_hash, pin_salt),
+                "INSERT INTO staff(name, role, pin_hash, pin_salt, username) VALUES(?,?,?,?,?)",
+                (name, role, pin_hash, pin_salt, username),
             )
             return int(cursor.lastrowid)
+
+    def by_username(self, username: str) -> sqlite3.Row | None:
+        with self.db.read() as connection:
+            return connection.execute(
+                "SELECT * FROM staff WHERE username=? COLLATE NOCASE AND active=1", (username,)
+            ).fetchone()
+
+    def delete(self, staff_id: int) -> None:
+        with self.db.tx() as connection:
+            connection.execute("DELETE FROM staff WHERE id=?", (staff_id,))
 
     def set_pin(self, staff_id: int, pin_hash: str, pin_salt: str) -> None:
         with self.db.tx() as connection:
