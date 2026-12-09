@@ -15,6 +15,7 @@ from lonchi.ui.widgets import (
     hint,
     make_button,
     selected_id,
+    show_error,
     show_info,
     show_warning,
     table,
@@ -46,9 +47,13 @@ class HistoryPage(QWidget):
         )
         layout.addWidget(self.orders_table, 1)
 
+        self.orders_table.doubleClicked.connect(lambda *_: self._detail())
         actions = QHBoxLayout()
+        detail = make_button("📋 Ver detalle", height=40)
+        connect(detail, self, self._detail)
         reprint = make_button("🖨 Reimprimir ticket", "primary", height=40)
         connect(reprint, self, self._reprint)
+        actions.addWidget(detail)
         actions.addWidget(reprint)
         actions.addStretch(1)
         self.summary = hint("")
@@ -84,6 +89,44 @@ class HistoryPage(QWidget):
                 self.orders_table.setItem(index, column, item)
         total = sum(int(order.get("subtotal_cents") or 0) for order in orders)
         self.summary.setText(f"{len(orders)} ventas · {fmt(total)}" if orders else "Sin ventas hoy")
+
+    def _detail(self) -> None:
+        order_id = selected_id(self.orders_table)
+        if order_id is None:
+            show_warning(self, "Toca la venta que quieres ver.")
+            return
+        try:
+            payload = self.ctx.ticket_payload(order_id)
+        except Exception as exc:  # noqa: BLE001 - show the reason instead of closing
+            show_error(self, str(exc))
+            return
+        order = payload["order"]
+        items = payload["items"]
+        payments = payload["payments"]
+        lines = [f"Venta #{order_id}", ""]
+        if not items:
+            lines.append("Sin platillos registrados.")
+        for item in items:
+            lines.append(
+                f"{int(item['qty'])} x {item['name']}  —  "
+                f"{fmt(int(item['qty']) * int(item['unit_price_cents']))}"
+            )
+            if item.get("notes"):
+                lines.append(f"   Nota: {item['notes']}")
+        lines.append("")
+        lines.append(f"Subtotal: {fmt(payload['subtotal_cents'])}")
+        if payload["tip_cents"]:
+            lines.append(f"Propina: {fmt(payload['tip_cents'])}")
+        lines.append(f"TOTAL: {fmt(payload['total_cents'])}")
+        if payments:
+            lines.append("")
+            lines.append("Pagos:")
+            for payment in payments:
+                name = PAYMENT_METHODS.get(payment.get("method", ""), payment.get("method", ""))
+                lines.append(f"  {name}: {fmt(int(payment.get('amount_cents', 0)))}")
+                if payment.get("change_cents"):
+                    lines.append(f"  Cambio: {fmt(int(payment['change_cents']))}")
+        show_info(self, "Detalle de la venta", "\n".join(lines))
 
     def _reprint(self) -> None:
         order_id = selected_id(self.orders_table)
